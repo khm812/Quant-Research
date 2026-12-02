@@ -7,5 +7,7 @@ dist/
 build/
 .git/
 .env
-data/
-artifacts/
+/data/
+/artifacts/
+/dist/
+/build/

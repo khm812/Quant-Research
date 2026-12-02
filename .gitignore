@@ -12,5 +12,7 @@ Gravity.exe
 .env
 .env.*
 !.env.example
-data/
-artifacts/
+/data/
+/artifacts/
+/dist/
+/build/
