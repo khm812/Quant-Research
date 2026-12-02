@@ -1,0 +1,95 @@
+# ============================================================================
+# Gravity Default Workflow Config (Qlib `qrun` style)
+# 4-Hour Cross-Sectional Multi-Coin Alpha + LightGBM + TopkDropoutStrategy
+# ============================================================================
+
+experiment:
+  name: upbit_4h_alpha
+  artifacts_dir: artifacts
+
+universe:
+  quote_currency: KRW
+  top_n_by_volume: 16
+  exclude_markets:
+    - KRW-USDT
+    - KRW-USDC
+    - KRW-USDS
+    - KRW-USD1
+    - KRW-DAI
+  exclude_caution: true
+  always_include_btc: true
+
+data:
+  storage_dir: data/candles
+  interval: 4h
+  max_bars: 1000
+  factor_windows: [3, 6, 12, 24, 48, 72]
+  label_horizon: 1
+  label_mode: next_open_to_open
+  benchmark_market: KRW-BTC
+  infer_processors:
+    - name: inf_to_nan
+    - name: cs_rank_norm
+    - name: fillna
+      kwargs:
+        value: 0.0
+  learn_processors:
+    - name: dropna_label
+    - name: cs_zscore_label
+  segments:
+    train_ratio: 0.65
+    valid_ratio: 0.15
+    test_ratio: 0.20
+
+model:
+  name: lgbm
+  kwargs:
+    objective: huber
+    n_estimators: 350
+    learning_rate: 0.03
+    num_leaves: 23
+    colsample_bytree: 0.8
+    subsample: 0.8
+    min_child_samples: 25
+    reg_alpha: 1.0
+    reg_lambda: 2.0
+    early_stopping_rounds: 35
+    random_state: 42
+
+strategy:
+  name: topk_dropout
+  kwargs:
+    topk: 4
+    n_drop: 1
+    weighting: equal
+    min_score: -0.05
+
+risk:
+  max_single_weight: 0.30
+  cash_reserve_ratio: 0.02
+  btc_regime_filter: true
+  btc_ma_window: 30
+  bear_regime_exposure: 0.40
+  position_stop_loss: 0.08
+  max_drawdown_halt: 0.20
+  min_rebalance_delta: 0.03
+
+backtest:
+  initial_cash: 10000000
+  fee_rate: 0.0005
+  slippage_bps: 5.0
+  min_order_krw: 5000
+  execution_price: next_open
+  rebalance_every_n_bars: 1
+  eval_segment: test
+
+execution:
+  paper_state_path: artifacts/paper_portfolio.json
+  paper_initial_cash: 10000000
+  order_type: market
+  poll_interval_seconds: 60
+
+notify:
+  enabled: true
+  notify_on_trade: true
+  notify_on_risk: true

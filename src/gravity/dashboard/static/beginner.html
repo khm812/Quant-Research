@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravity 쉬운 가이드 대시보드 — 초보자용 AI 코인 봇 현황판</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-soft: #243247;
+      --border: #334155;
+      --text: #f8fafc;
+      --sub: #cbd5e1;
+      --muted: #94a3b8;
+      --green: #34d399;
+      --red: #fb7185;
+      --blue: #38bdf8;
+      --amber: #fbbf24;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 24px 28px 56px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .title-area h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+    .title-area h1 span { color: var(--green); }
+    .title-area p { font-size: 0.94rem; color: var(--sub); margin-top: 4px; }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, button, .btn-link {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    button:hover, .btn-link:hover { background: var(--card-soft); border-color: var(--blue); }
+    .btn-pro {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--blue);
+    }
+
+    /* AI Coach Briefing Box */
+    .coach-box {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.12), rgba(56, 189, 248, 0.10));
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 26px;
+    }
+    .coach-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .coach-title { font-size: 1.12rem; font-weight: 700; color: #ecfdf5; }
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+    }
+    .coach-list {
+      list-style: none;
+      display: grid;
+      gap: 8px;
+      font-size: 0.96rem;
+      color: #e2e8f0;
+    }
+    .coach-list li strong { color: #ffffff; }
+
+    .section-heading {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin: 28px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-sub { font-size: 0.88rem; color: var(--muted); font-weight: 400; }
+
+    /* Friendly Scorecards */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .score-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .score-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .score-name { font-size: 0.95rem; font-weight: 700; color: #f1f5f9; }
+    .score-jargon { font-size: 0.76rem; color: var(--muted); display: block; font-weight: 400; }
+    .grade-tag {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .grade-good { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .grade-mid  { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+    .grade-warn { background: rgba(251, 113, 133, 0.16); color: var(--red); }
+    .score-val { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; }
+    .score-desc { font-size: 0.85rem; color: var(--sub); background: rgba(15, 23, 42, 0.45); padding: 10px 12px; border-radius: 10px; }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+
+    /* Guided Chart Cards */
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; margin-bottom: 20px; }
+    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    @media (max-width: 1080px) {
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+    }
+    .card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; color: #f8fafc; }
+    .guide-tip {
+      background: rgba(56, 189, 248, 0.09);
+      border-left: 3px solid var(--blue);
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.85rem;
+      color: #dbeafe;
+      margin-bottom: 14px;
+    }
+    .chart-box { position: relative; height: 285px; width: 100%; }
+
+    /* Friendly Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid rgba(51, 65, 85, 0.65); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .right { text-align: right; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .empty-msg { color: var(--muted); text-align: center; padding: 26px 0; font-size: 0.9rem; }
+
+    /* Beginner FAQ Grid */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .faq-item h4 { font-size: 0.95rem; color: var(--amber); margin-bottom: 6px; }
+    .faq-item p { font-size: 0.85rem; color: var(--sub); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-area">
+      <h1><span>🌱 GRAVITY</span> 초보자용 쉬운 AI 자동매매 가이드</h1>
+      <p>어려운 퀀트·통계 용어를 일상 언어로 풀어서 내 AI 봇의 실력과 현재 지갑 상태를 한눈에 보여드려요.</p>
+    </div>
+    <div class="top-actions">
+      <a href="/" class="btn-link btn-pro">📊 전문가용 Pro 뷰로 보기</a>
+      <select id="runSelector" aria-label="실험 선택"></select>
+      <button onclick="refreshAll()">🔄 새로고침</button>
+    </div>
+  </header>
+
+  <!-- 1. Live Plain-Korean AI Coach Briefing -->
+  <section class="coach-box">
+    <div class="coach-header">
+      <div class="coach-title">🤖 AI 코치 실시간 브리핑 — 지금 내 봇이 무엇을 하고 있나요?</div>
+      <span id="daemonPill" class="status-pill">상태 확인 중...</span>
+    </div>
+    <ul class="coach-list" id="coachLines">
+      <li>데이터를 불러오고 있어요...</li>
+    </ul>
+  </section>
+
+  <!-- 2. 6 Plain-Language Scorecards -->
+  <div class="section-heading">
+    📋 한눈에 보는 AI 과거 모의시험(백테스트) 성적표
+    <span class="section-sub">— 상단에서 선택한 전략 모델을 실제 업비트 과거 시세에 투입해 채점한 결과예요</span>
+  </div>
+  <section class="score-grid">
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">내 돈이 얼마나 변했나요?</div>
+          <span class="score-jargon">원래 용어: 누적 수익률 (Total Return)</span>
+        </div>
+        <span id="gradeReturn" class="grade-tag grade-mid">-</span>
+      </div>
+      <div id="valReturn" class="score-val">-</div>
+      <div id="descReturn" class="score-desc">1,000만 원으로 시작했을 때 최종 평가금액이 얼마가 되었는지 보여줘요.</div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">비트코인 그냥 둔 것보다 잘했나요?</div>
+          <span class="score-jargon">원래 용어: BTC 대비 알파 (Excess Return)</span>
+        </div>
+        <span id="gradeAlpha" class="grade-tag grade-good">-</span>
+      </div>
+      <div id="valAlpha" class="score-val">-</div>
+      <div id="descAlpha" class="score-desc">같은 기간 비트코인만 사서 버텼을 때와 비교해 내 AI가 몇 %p 더 이겼는지 보여줘요.</div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">가장 아찔했던 최대 하락폭은?</div>
+          <span class="score-jargon">원래 용어: 최대 낙폭 (MDD · Max Drawdown)</span>
+        </div>
+        <span id="gradeMdd" class="grade-tag grade-good">-</span>
+      </div>
+      <div id="valMdd" class="score-val">-</div>
+      <div id="descMdd" class="score-desc">운용 중 고점 대비 가장 많이 까먹었던 폭이에요. 0%에 가까울수록 폭락장에서 잠이 잘 오는 안전한 전략이에요!</div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">AI의 코인 순위 맞히기 족집게 점수</div>
+          <span class="score-jargon">원래 용어: Rank IC (순위 상관계수)</span>
+        </div>
+        <span id="gradeIc" class="grade-tag grade-good">-</span>
+      </div>
+      <div id="valIc" class="score-val">-</div>
+      <div id="descIc" class="score-desc">AI가 "이 코인이 더 오를 거야!"라고 매긴 순위가 실제 결과와 맞은 정도예요. +0.03 이상이면 합격, +0.10 이상이면 최상급이에요!</div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">AI 예측이 얼마나 꾸준했나요?</div>
+          <span class="score-jargon">원래 용어: Rank IC 적중 비율 & ICIR</span>
+        </div>
+        <span id="gradeIcir" class="grade-tag grade-good">-</span>
+      </div>
+      <div id="valIcir" class="score-val">-</div>
+      <div id="descIcir" class="score-desc">운으로 한두 번 맞힌 게 아니라, 전체 시점 중 몇 %에서 플러스(+) 적중을 기록했는지 보여줘요. 55%를 넘으면 매우 우수해요!</div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-top">
+        <div>
+          <div class="score-name">얼마나 자주 사고팔았나요? (수수료)</div>
+          <span class="score-jargon">원래 용어: 체결 횟수 & 업비트 수수료(0.05%)</span>
+        </div>
+        <span id="gradeTrades" class="grade-tag grade-good">-</span>
+      </div>
+      <div id="valTrades" class="score-val">-</div>
+      <div id="descTrades" class="score-desc">너무 자주 사고팔면 수수료로 돈이 새어나가요. AI가 확실한 기회가 있을 때만 아껴서 매매했는지 확인하세요.</div>
+    </div>
+  </section>
+
+  <!-- 3. Guided Charts -->
+  <div class="section-heading">
+    📈 쉽게 읽는 성과 그래프
+    <span class="section-sub">— 각 그래프 위 파란 안내 상자만 읽어도 의미를 10초 만에 이해할 수 있어요</span>
+  </div>
+
+  <section class="grid-2">
+    <div class="card">
+      <h3>① 내 돈(초록선) vs 비트코인(주황선) vs 알트코인 평균(보라선)</h3>
+      <div class="guide-tip">
+        💡 <strong>이렇게 보세요:</strong> 🟢 <strong>초록선(내 AI 봇)</strong>이 🟠 주황선이나 🟣 보라선보다 <strong>위에 있을수록</strong> 시장을 이기고 있는 거예요! 코인들이 폭락해 주황·보라선이 아래로 추락할 때 초록선이 평평하게 옆으로 가면, AI가 위험을 감지하고 <strong>현금으로 대피해 내 돈을 지켜낸 것</strong>입니다.
+      </div>
+      <div class="chart-box"><canvas id="eqChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>② AI가 강추한 1등 그룹(Q5) vs 비추천한 꼴찌 그룹(Q1)</h3>
+      <div class="guide-tip">
+        💡 <strong>이렇게 보세요:</strong> 코인들을 AI 점수 순으로 5개 조로 나눴을 때, 🟢 <strong>1등 조(상위 20%)</strong>가 🔴 <strong>꼴찌 조(하위 20%)</strong>보다 훨씬 위에 있으면 AI가 <strong>"오를 코인과 떨어질 코인을 진짜로 구분할 줄 안다"</strong>는 확실한 증거예요!
+      </div>
+      <div class="chart-box"><canvas id="qChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="grid-equal">
+    <div class="card">
+      <h3>③ AI는 어떤 단서를 가장 중요하게 봤을까요? (한글 번역 Top 10)</h3>
+      <div class="guide-tip">
+        💡 <strong>이렇게 보세요:</strong> AI가 158개 보조지표 중 코인 순위를 매길 때 가장 많이 참고한 핵심 힌트 10가지를 쉬운 한국어로 번역했어요. 막대가 길수록 AI가 중요하게 본 단서입니다.
+      </div>
+      <div class="chart-box"><canvas id="featChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>④ 내 계좌가 고점 대비 흔들린 정도 (마음고생 지수)</h3>
+      <div class="guide-tip">
+        💡 <strong>이렇게 보세요:</strong> 계좌 최고점 대비 일시적으로 몇 % 마이너스가 났었는지 보여줘요. 골짜기가 얕고 금방 0% 근처로 회복할수록 스트레스 없이 운용할 수 있는 전략입니다.
+      </div>
+      <div class="chart-box"><canvas id="ddChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- 4. Wallet & Live Orderbook Tables -->
+  <div class="section-heading">
+    👛 현재 내 지갑 & 업비트 실시간 시장 온도계
+    <span class="section-sub">— 지금 실제 업비트 시세와 호가창을 바탕으로 AI가 보고 있는 코인들이에요</span>
+  </div>
+
+  <section class="grid-equal">
+    <div class="card">
+      <h3>현재 보유 코인 & AI 관심 순위</h3>
+      <div class="guide-tip">
+        💡 AI 점수가 <strong>플러스(+)로 높을수록</strong> 다른 코인보다 강할 것으로 기대되는 코인이에요. 단, 전체 시장이 위험하면 점수가 높아도 현금을 지킵니다.
+      </div>
+      <div style="overflow-x:auto; max-height: 320px;">
+        <table>
+          <thead>
+            <tr>
+              <th>코인명</th>
+              <th class="right">보유 평가금액</th>
+              <th class="right">AI 상대점수</th>
+              <th class="right">쉬운 해석</th>
+            </tr>
+          </thead>
+          <tbody id="walletBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>실시간 업비트 호가창 & 매수세 온도계 (L2 스냅샷)</h3>
+      <div class="guide-tip">
+        💡 <strong>체결강도</strong>가 100%보다 크면 당장 사려는 사람이 더 많다는 뜻이고, <strong>스프레드(호가 간격)</strong>가 45 bps보다 넓으면 비싸게 사질 위험이 있어 AI가 자동으로 매수를 차단해요!
+      </div>
+      <div style="overflow-x:auto; max-height: 320px;">
+        <table>
+          <thead>
+            <tr>
+              <th>코인명</th>
+              <th class="right">현재 중간가격</th>
+              <th class="right">거래 쾌적도(스프레드)</th>
+              <th class="right">실시간 매수 열기(체결강도)</th>
+            </tr>
+          </thead>
+          <tbody id="microEasyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Beginner Mini Dictionary / FAQ -->
+  <div class="section-heading">📚 초보자를 위한 1분 핵심 원리 사전</div>
+  <section class="faq-grid">
+    <div class="faq-item">
+      <h4>Q1. 왜 가끔 코인을 하나도 안 사고 현금만 들고 있나요?</h4>
+      <p>업비트 현물 시장은 코인이 오를 때만 돈을 벌 수 있어요. 그래서 Gravity AI는 "누가 1등 코인인가?"뿐 아니라 <strong>"지금 사서 수수료(왕복 약 0.2%)를 빼고도 진짜 수익이 날 장인가?"</strong>를 한 번 더 검사해 하락장에서는 원화 현금을 꽉 쥐어 내 돈을 지킵니다.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Q2. Walk-Forward(롤링 재학습)가 무슨 뜻인가요?</h4>
+      <p>옛날 데이터로 한 번 공부한 AI를 계속 쓰는 게 아니라, <strong>일주일마다 최신 코인 유행과 패턴을 다시 공부시켜 시험을 치르는 방식</strong>이에요. 실전과 가장 똑같은 정직한 검증 방법입니다.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Q3. 모의투자(Paper)는 실제 업비트 가격을 쓰나요?</h4>
+      <p>네! 내 진짜 은행/업비트 돈은 1원도 건드리지 않지만, <strong>실시간 업비트 현재가·호가단위·0.05% 수수료</strong>를 똑같이 적용해 가상 지갑(1,000만 원 시작)으로 실전 리허설을 진행합니다.</p>
+    </div>
+    <div class="faq-item">
+      <h4>Q4. 언제 실전투자(Live)로 전환하면 좋을까요?</h4>
+      <p>모의투자로 최소 2~4주 이상 자동 운전을 지켜보면서 상승장과 하락장에서 내 성향에 맞게 움직이는지 충분히 확인한 뒤, 소액부터 시작하시는 것을 권장합니다.</p>
+    </div>
+  </section>
+
+  <script>
+    const charts = {};
+
+    function barsToKoreanPeriod(w) {
+      const n = Number(w);
+      const hours = n * 4;
+      if (hours < 24) return `최근 ${hours}시간`;
+      return `최근 ${Math.round(hours / 24)}일`;
+    }
+
+    function translateFactor(code) {
+      const exact = {
+        KMID: "캔들 몸통 상승폭",
+        KLEN: "캔들 위아래 전체 변동폭",
+        KMID2: "전체 꼬리 대비 몸통 비율",
+        KUP: "위꼬리 길이 (고점 매도압력)",
+        KUP2: "위꼬리 비중",
+        KLOW: "아래꼬리 길이 (저가 매수유입)",
+        KLOW2: "아래꼬리 비중",
+        KSFT: "종가 치우침 위치",
+        KSFT2: "캔들 내 종가 힘",
+        OPEN0: "시가 대비 종가 변화",
+        HIGH0: "고가 대비 현재가 거리",
+        LOW0: "저가 대비 반등 폭",
+        VWAP0: "평균체결가(VWAP) 대비 위치",
+        GK_VOL0: "캔들 내부 알짜 변동성"
+      };
+      if (exact[code]) return `${exact[code]} (${code})`;
+
+      const m = code.match(/^([A-Z0-9_]+)_(\d+)$/);
+      if (!m) return code;
+      const prefix = m[1];
+      const period = barsToKoreanPeriod(m[2]);
+      const map = {
+        ROC: `${period} 가격 수익률`,
+        MA: `${period} 평균가격 대비 괴리율`,
+        EMA: `${period} 최근가중 평균가격 위치`,
+        STD: `${period} 가격 출렁임(변동성)`,
+        BETA: `${period} 가격 추세 기울기`,
+        RSQR: `${period} 추세 깔끔함(선명도)`,
+        MAX: `${period} 최고가 대비 위치`,
+        MIN: `${period} 최저가 대비 반등폭`,
+        QTLU: `${period} 상위 20% 가격대 비교`,
+        QTLD: `${period} 하위 20% 바닥권 비교`,
+        RSV: `${period} 스토캐스틱 과열/침체 위치`,
+        CORR: `${period} 가격·거래량 동행 정도`,
+        CORD: `${period} 가격변화·거래량급증 호흡`,
+        CNTP: `${period} 양봉(상승캔들) 등장 비율`,
+        CNTD: `${period} 양봉 빼기 음봉 우세도`,
+        SUMP: `${period} 상승 에너지 비율(RSI류)`,
+        VMA: `${period} 평소 거래대금 대비 활발함`,
+        VSTD: `${period} 거래대금 출렁임`,
+        WVMA: `${period} 거래대금 실린 변동성`,
+        REL_BTC: `${period} 비트코인 대비 초과강세`,
+        ILLIQ: `${period} 호가 얇기(가격충격도)`,
+        CMF: `${period} 매수 자금 유입도(CMF)`,
+        TBUY_RATIO: `${period} 공격적 매수체결 우세도`,
+        HL_SPREAD: `${period} 체감 스프레드 비용`
+      };
+      return map[prefix] ? `${map[prefix]} (${code})` : code;
+    }
+
+    function setBadge(id, text, cls) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "grade-tag " + cls;
+    }
+
+    function drawChart(id, cfg) {
+      if (typeof Chart === "undefined") return;
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(document.getElementById(id).getContext("2d"), cfg);
+    }
+
+    function formatKstFromUtc(utcIso) {
+      if (!utcIso) return "-";
+      const d = new Date(utcIso);
+      if (isNaN(d.getTime())) return utcIso;
+      return d.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: true });
+    }
+
+    async function loadRuns() {
+      const res = await fetch("/api/runs");
+      const data = await res.json();
+      const sel = document.getElementById("runSelector");
+      sel.innerHTML = "";
+      if (!data.runs || !data.runs.length) {
+        const opt = document.createElement("option");
+        opt.textContent = "아직 저장된 실험이 없어요";
+        sel.appendChild(opt);
+        return null;
+      }
+      data.runs.forEach((r) => {
+        const opt = document.createElement("option");
+        opt.value = `${r.experiment}/${r.run_id}`;
+        const ric = r.metrics && r.metrics.rank_ic_mean !== undefined ? ` (족집게점수 +${r.metrics.rank_ic_mean.toFixed(3)})` : "";
+        opt.textContent = `${r.experiment} · ${r.run_id}${ric}`;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => refreshSelectedRun(sel.value);
+      return sel.value;
+    }
+
+    async function buildCoachBriefing(daemonData, portData, metrics) {
+      const pill = document.getElementById("daemonPill");
+      const ul = document.getElementById("coachLines");
+      const lines = [];
+
+      const activePort = (portData && (portData.live || portData.paper)) || null;
+      const modeKor = activePort && activePort.mode === "live"
+        ? "실전투자(실제 원화 주문)"
+        : "모의투자(내 돈 안 드는 안전한 가상 리허설)";
+
+      if (daemonData && daemonData.state === "RUNNING") {
+        pill.textContent = `🟢 24시간 무인 자동운전 켜짐 (${modeKor.split("(")[0]})`;
+        const mins = Math.floor((daemonData.seconds_to_next_rebalance || 0) / 60);
+        const hr = Math.floor(mins / 60);
+        const remM = mins % 60;
+        const kstStr = formatKstFromUtc(daemonData.next_rebalance_at);
+        lines.push(`✅ <strong>운전 상태:</strong> 현재 <strong>${modeKor}</strong> 모드로 고장 없이(오류 ${daemonData.error_count || 0}건) 24시간 자동 감시 중이에요.`);
+        lines.push(`⏰ <strong>다음 매매 점검:</strong> 한국시간 <strong>${kstStr}</strong> (약 ${hr > 0 ? hr + "시간 " : ""}${remM}분 뒤) 4시간봉이 완성되자마자 AI가 새로 점수를 매겨 리밸런싱해요.`);
+        lines.push(`📡 <strong>실시간 데이터 축적:</strong> 업비트 호가창과 매수·매도 체결강도 데이터를 벌써 <strong>${Number(daemonData.micro_rows || 0).toLocaleString("ko-KR")}건</strong> 차곡차곡 모아두었어요.`);
+      } else {
+        pill.textContent = "⚪ 자동운전 대기 중 (과거 성적 조회 모드)";
+        pill.style.color = "#cbd5e1";
+        lines.push(`ℹ️ 현재 무인 데몬이 꺼져 있어요. 터미널에서 <strong>gravity up</strong>을 실행하면 24시간 자동 모의투자가 시작됩니다.`);
+      }
+
+      if (activePort) {
+        const cash = Number(activePort.cash_krw || 0);
+        const holdings = activePort.holdings || {};
+        const nPos = Object.values(holdings).filter(q => Number(q) > 0).length;
+        const eq = Number(activePort.equity_krw || (activePort.equity_history && activePort.equity_history.length ? activePort.equity_history[activePort.equity_history.length - 1].equity_krw : cash));
+        if (nPos === 0) {
+          lines.push(`🛡️ <strong>현재 지갑 상태:</strong> 총 평가자산 <strong>${Math.round(eq).toLocaleString("ko-KR")}원</strong> 중 <strong>현금 100%</strong>를 안전하게 보유 중이에요! 지금 시장이 약세이거나 수수료를 이길 만한 확실한 코인이 없어 소중한 원금을 지키는 중입니다.`);
+        } else {
+          lines.push(`💼 <strong>현재 지갑 상태:</strong> 총 평가자산 <strong>${Math.round(eq).toLocaleString("ko-KR")}원</strong> (보유 코인 <strong>${nPos}종목</strong>, 남은 현금 <strong>${Math.round(cash).toLocaleString("ko-KR")}원</strong>)으로 운용 중이에요.`);
+        }
+      }
+      ul.innerHTML = lines.map(l => `<li>${l}</li>`).join("");
+    }
+
+    async function refreshSelectedRun(runPath) {
+      const [dRes, pRes, mRes] = await Promise.all([
+        fetch("/api/daemon"),
+        fetch("/api/portfolio"),
+        fetch("/api/microstructure")
+      ]);
+      const daemonData = await dRes.json();
+      const portData = await pRes.json();
+      const microData = await mRes.json();
+
+      let runDetail = null;
+      if (runPath && runPath.includes("/")) {
+        const r = await fetch(`/api/runs/${runPath}`);
+        runDetail = await r.json();
+      }
+
+      const m = (runDetail && runDetail.metrics) || {};
+      await buildCoachBriefing(daemonData, portData, m);
+
+      // Populate 6 Friendly Scorecards
+      if (runDetail) {
+        const ret = Number(m.total_return || 0);
+        const finalEq = Number(m.final_equity_krw || 10000000);
+        document.getElementById("valReturn").textContent = `${ret >= 0 ? "+" : ""}${(ret * 100).toFixed(2)}%`;
+        document.getElementById("valReturn").className = "score-val " + (ret >= 0 ? "pos" : "neg");
+        setBadge("gradeReturn", ret >= 0 ? "🟢 수익 달성" : (ret > -0.06 ? "🟡 원금 방어 양호" : "🔴 손실 구간"), ret >= 0 ? "grade-good" : (ret > -0.06 ? "grade-mid" : "grade-warn"));
+        document.getElementById("descReturn").textContent = `1,000만 원으로 시작해 최종 ${Math.round(finalEq).toLocaleString("ko-KR")}원이 되었어요. (시장 급락기엔 마이너스 폭을 작게 막는 것이 핵심이에요!)`;
+
+        const alphaBtc = Number(m.alpha_vs_btc || 0);
+        const btcRet = Number(m.btc_benchmark_return || 0);
+        document.getElementById("valAlpha").textContent = `${alphaBtc >= 0 ? "+" : ""}${(alphaBtc * 100).toFixed(2)}%p`;
+        document.getElementById("valAlpha").className = "score-val " + (alphaBtc >= 0 ? "pos" : "neg");
+        setBadge("gradeAlpha", alphaBtc >= 0.05 ? "🟢 비트코인 압승" : (alphaBtc >= 0 ? "🟢 비트코인 우위" : "🔴 비트코인 열위"), alphaBtc >= 0 ? "grade-good" : "grade-warn");
+        document.getElementById("descAlpha").textContent = `같은 기간 비트코인이 ${(btcRet * 100).toFixed(1)}% 움직일 때, 내 AI 봇이 비트코인보다 ${(alphaBtc * 100).toFixed(1)}%p 더 나은 성적을 거뒀어요!`;
+
+        const mdd = Number(m.max_drawdown || 0);
+        document.getElementById("valMdd").textContent = `${(mdd * 100).toFixed(2)}%`;
+        document.getElementById("valMdd").className = "score-val " + (mdd > -0.08 ? "pos" : "neg");
+        setBadge("gradeMdd", mdd > -0.06 ? "🟢 철벽 방어" : (mdd > -0.15 ? "🟡 무난한 방어" : "🔴 변동성 큼"), mdd > -0.06 ? "grade-good" : (mdd > -0.15 ? "grade-mid" : "grade-warn"));
+        document.getElementById("descMdd").textContent = `운용 기간 내내 고점 대비 최대 ${Math.abs(mdd * 100).toFixed(2)}%까지만 흔들렸어요. 코인 시장에서는 -10% 이내면 매우 안정적인 편입니다.`;
+
+        const ric = Number(m.rank_ic_mean || 0);
+        document.getElementById("valIc").textContent = `${ric >= 0 ? "+" : ""}${ric.toFixed(4)}`;
+        document.getElementById("valIc").className = "score-val " + (ric >= 0.03 ? "pos" : "");
+        setBadge("gradeIc", ric >= 0.08 ? "🟢 최상급 예측력" : (ric >= 0.03 ? "🟢 합격권 예측력" : "🟡 보완 필요"), ric >= 0.03 ? "grade-good" : "grade-mid");
+        document.getElementById("descIc").textContent = ric >= 0.08
+          ? `점수가 +${ric.toFixed(3)}로 프로 퀀트 기준(+0.05)을 훌쩍 넘는 아주 뛰어난 코인 선별 눈썰미를 보여주고 있어요!`
+          : `점수가 +0.03 이상이면 AI가 동전 던지기보다 유의미하게 코인 순위를 잘 맞히고 있다는 뜻이에요.`;
+
+        const posRatio = Number(m.rank_ic_pos_ratio || 0) * 100;
+        const icir = Number(m.rank_icir || 0);
+        document.getElementById("valIcir").textContent = `${posRatio.toFixed(1)}% 적중`;
+        document.getElementById("valIcir").className = "score-val " + (posRatio >= 55 ? "pos" : "");
+        setBadge("gradeIcir", posRatio >= 58 ? "🟢 매우 일관적" : (posRatio >= 52 ? "🟡 양호함" : "🔴 들쭉날쭉"), posRatio >= 58 ? "grade-good" : "grade-mid");
+        document.getElementById("descIcir").textContent = `전체 예측 구간 중 ${posRatio.toFixed(1)}%에서 순위 예측이 플러스(+)로 적중했어요. (일관성 지수 ICIR: ${icir.toFixed(2)})`;
+
+        const nTrades = Math.round(Number(m.n_trades || 0));
+        const fees = Math.round(Number(m.total_fees_krw || 0));
+        document.getElementById("valTrades").textContent = `${nTrades}회`;
+        setBadge("gradeTrades", nTrades <= 90 ? "🟢 수수료 절약형" : "🟡 잦은 매매", nTrades <= 90 ? "grade-good" : "grade-mid");
+        document.getElementById("descTrades").textContent = `테스트 기간 동안 총 ${nTrades}번 매매했고, 업비트 수수료로 총 ${fees.toLocaleString("ko-KR")}원을 지불했어요.`;
+
+        // Render Charts
+        const eq = runDetail.equity_curve || [];
+        const labels = eq.map(r => r.datetime);
+        drawChart("eqChart", {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              { label: "🟢 내 AI 봇 자산 (원)", data: eq.map(r => r.equity), borderColor: "#34d399", borderWidth: 2.5, pointRadius: 0 },
+              { label: "🟠 비트코인만 샀을 때", data: eq.map(r => r.btc_equity), borderColor: "#fbbf24", borderWidth: 1.6, pointRadius: 0 },
+              { label: "🟣 알트코인 골고루 샀을 때", data: eq.map(r => r.universe_equity), borderColor: "#a78bfa", borderWidth: 1.6, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e2e8f0" } } }, scales: { x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 } }, y: { ticks: { color: "#94a3b8" } } } }
+        });
+
+        const q = runDetail.quantiles || [];
+        drawChart("qChart", {
+          type: "line",
+          data: {
+            labels: q.map(r => r.datetime),
+            datasets: [
+              { label: "🟢 AI 추천 1등 그룹 (상위 20%)", data: q.map(r => (r.cum_Q5 || 0) * 100), borderColor: "#34d399", borderWidth: 2.4, pointRadius: 0 },
+              { label: "⚪ 중간 그룹 (Q3)", data: q.map(r => (r.cum_Q3 || 0) * 100), borderColor: "#94a3b8", borderWidth: 1.3, pointRadius: 0 },
+              { label: "🔴 AI 비추천 꼴찌 그룹 (하위 20%)", data: q.map(r => (r.cum_Q1 || 0) * 100), borderColor: "#fb7185", borderWidth: 2.0, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e2e8f0" } } }, scales: { x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 } }, y: { ticks: { color: "#94a3b8", callback: v => v + "%" } } } }
+        });
+
+        const fiEntries = Object.entries(runDetail.feature_importance || {}).slice(0, 10);
+        drawChart("featChart", {
+          type: "bar",
+          data: {
+            labels: fiEntries.map(e => translateFactor(e[0])),
+            datasets: [{ label: "중요도 비중 (%)", data: fiEntries.map(e => +(e[1] * 100).toFixed(2)), backgroundColor: "#38bdf8", borderRadius: 6 }]
+          },
+          options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8", callback: v => v + "%" } }, y: { ticks: { color: "#f1f5f9", font: { size: 11 } } } } }
+        });
+
+        drawChart("ddChart", {
+          type: "line",
+          data: {
+            labels,
+            datasets: [{
+              label: "고점 대비 일시 하락폭 (%)",
+              data: eq.map(r => +((r.drawdown || 0) * 100).toFixed(2)),
+              borderColor: "#fb7185",
+              backgroundColor: "rgba(251, 113, 133, 0.18)",
+              fill: true,
+              borderWidth: 1.8,
+              pointRadius: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#e2e8f0" } } }, scales: { x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 } }, y: { ticks: { color: "#94a3b8", callback: v => v + "%" } } } }
+        });
+      }
+
+      // Render Wallet & AI Score Table
+      const wBody = document.getElementById("walletBody");
+      wBody.innerHTML = "";
+      const active = portData.live || portData.paper;
+      if (active) {
+        const holdings = active.holdings || {};
+        const curPx = active.current_prices || {};
+        const entryPx = active.entry_prices || {};
+        const scores = active.latest_scores || {};
+        const keys = Array.from(new Set([...Object.keys(holdings), ...Object.keys(scores).slice(0, 10)]));
+        if (!keys.length) {
+          wBody.innerHTML = `<tr><td colspan="4" class="empty-msg">현재 보유 코인이 없으며 전액 현금 보호 중입니다.</td></tr>`;
+        } else {
+          keys.forEach((mkt) => {
+            const qty = Number(holdings[mkt] || 0);
+            const val = qty * Number(curPx[mkt] || entryPx[mkt] || 0);
+            const sc = scores[mkt];
+            let mood = `<span class="tag grade-mid">⚖️ 중립 관망</span>`;
+            if (qty > 0) mood = `<span class="tag grade-good">💼 현재 보유 중</span>`;
+            else if (sc !== undefined && sc >= 0.35) mood = `<span class="tag grade-good">🔥 상위 강세 후보</span>`;
+            else if (sc !== undefined && sc < 0) mood = `<span class="tag grade-warn">❄️ 약세 주의</span>`;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td><strong>${mkt}</strong></td>
+              <td class="right">${val > 0 ? Math.round(val).toLocaleString("ko-KR") + "원" : "미보유 (현금대기)"}</td>
+              <td class="right ${sc > 0 ? "pos" : (sc < 0 ? "neg" : "")}">${sc !== undefined ? (sc >= 0 ? "+" : "") + sc.toFixed(3) : "-"}</td>
+              <td class="right">${mood}</td>
+            `;
+            wBody.appendChild(tr);
+          });
+        }
+      }
+
+      // Render Live Microstructure Easy Table
+      const mBody = document.getElementById("microEasyBody");
+      mBody.innerHTML = "";
+      const mEntries = Object.entries((microData && microData.markets) || {}).sort((a, b) => (b[1].volume_power || 0) - (a[1].volume_power || 0));
+      if (!mEntries.length) {
+        mBody.innerHTML = `<tr><td colspan="4" class="empty-msg">아직 실시간 호가창 스냅샷이 없어요. 잠시 후 자동으로 채워집니다!</td></tr>`;
+      } else {
+        mEntries.forEach(([mkt, f]) => {
+          const sp = Number(f.spread_bps || 0);
+          const vp = Number(f.volume_power || 100);
+          const spHtml = sp <= 15
+            ? `<span class="tag grade-good">🟢 매우 쾌적 (${sp.toFixed(1)}bps)</span>`
+            : (sp <= 45 ? `<span class="tag grade-mid">🟡 보통 (${sp.toFixed(1)}bps)</span>` : `<span class="tag grade-warn">🔴 호가 벌어짐·매수차단 (${sp.toFixed(1)}bps)</span>`);
+          const vpHtml = vp >= 115
+            ? `<span class="pos"><strong>🔥 매수세 활발 (${vp.toFixed(0)}%)</strong></span>`
+            : (vp >= 85 ? `<span>⚖️ 팽팽함 (${vp.toFixed(0)}%)</span>` : `<span class="neg">💧 매도세 우세 (${vp.toFixed(0)}%)</span>`);
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${mkt}</strong></td>
+            <td class="right">${Number(f.mid_price || 0).toLocaleString("ko-KR")}원</td>
+            <td class="right">${spHtml}</td>
+            <td class="right">${vpHtml}</td>
+          `;
+          mBody.appendChild(tr);
+        });
+      }
+    }
+
+    async function refreshAll() {
+      const selVal = await loadRuns();
+      await refreshSelectedRun(selVal);
+    }
+
+    refreshAll();
+    setInterval(refreshAll, 20000);
+  </script>
+</body>
+</html>

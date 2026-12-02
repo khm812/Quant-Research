@@ -1,0 +1,183 @@
+# ============================================================================
+# Gravity v0.3 Multi-Horizon IC-Weighted Ensemble + CryptoAlpha158 + L2 Overlay
+# Blends 4h (h=1), 12h (h=3 Huber + LambdaRank + Ridge), and 24h (h=6) models
+# ============================================================================
+
+experiment:
+  name: upbit_4h_ensemble
+  artifacts_dir: artifacts
+
+universe:
+  quote_currency: KRW
+  pool_size: 40
+  top_n_by_volume: 16
+  min_listing_bars: 150
+  dynamic_point_in_time: true
+  liquidity_window_bars: 42
+  exclude_markets:
+    - KRW-USDT
+    - KRW-USDC
+    - KRW-USDS
+    - KRW-USD1
+    - KRW-DAI
+  exclude_caution: true
+  always_include_btc: true
+
+data:
+  storage_dir: data/candles
+  microstructure_dir: data/microstructure
+  interval: 4h
+  max_bars: 1400
+  factor_windows: [3, 6, 12, 24, 48, 72]
+  label_horizon: 3
+  extra_label_horizons: [1, 6]
+  label_mode: next_open_to_open
+  benchmark_market: KRW-BTC
+  infer_processors:
+    - name: inf_to_nan
+    - name: cs_rank_norm
+    - name: fillna
+      kwargs:
+        value: 0.0
+  learn_processors:
+    - name: dropna_label
+    - name: cs_zscore_label
+
+rolling:
+  enabled: true
+  train_bars: 660
+  valid_bars: 120
+  retrain_step_bars: 42
+  expanding: false
+  enable_abs_return_gate: true
+  abs_return_hurdle: 0.0025
+
+model:
+  name: ensemble
+  kwargs:
+    ic_adaptive: true
+    members:
+      - name: lgbm
+        weight: 0.25
+        kwargs:
+          objective: huber
+          target_label: LABEL_1
+          n_estimators: 260
+          learning_rate: 0.03
+          num_leaves: 23
+          colsample_bytree: 0.75
+          subsample: 0.8
+          min_child_samples: 30
+          reg_alpha: 1.5
+          reg_lambda: 3.0
+          early_stopping_rounds: 30
+          random_state: 41
+      - name: lgbm
+        weight: 0.35
+        kwargs:
+          objective: huber
+          target_label: LABEL_3
+          n_estimators: 320
+          learning_rate: 0.03
+          num_leaves: 23
+          colsample_bytree: 0.75
+          subsample: 0.8
+          min_child_samples: 30
+          reg_alpha: 1.5
+          reg_lambda: 3.0
+          early_stopping_rounds: 35
+          random_state: 42
+      - name: lgbm
+        weight: 0.20
+        kwargs:
+          objective: lambdarank
+          target_label: LABEL_3
+          n_estimators: 240
+          learning_rate: 0.03
+          num_leaves: 23
+          colsample_bytree: 0.75
+          subsample: 0.8
+          min_child_samples: 30
+          early_stopping_rounds: 30
+          random_state: 43
+      - name: lgbm
+        weight: 0.15
+        kwargs:
+          objective: huber
+          target_label: LABEL_6
+          n_estimators: 280
+          learning_rate: 0.03
+          num_leaves: 19
+          colsample_bytree: 0.70
+          subsample: 0.8
+          min_child_samples: 35
+          reg_alpha: 2.0
+          reg_lambda: 4.0
+          early_stopping_rounds: 35
+          random_state: 44
+      - name: ridge
+        weight: 0.05
+        kwargs:
+          alpha: 80.0
+          target_label: LABEL_3
+
+strategy:
+  name: topk_dropout
+  kwargs:
+    topk: 4
+    n_drop: 1
+    weighting: equal
+    min_score: 0.15
+    swap_buffer: 0.18
+
+risk:
+  max_single_weight: 0.30
+  cash_reserve_ratio: 0.02
+  btc_regime_filter: true
+  btc_ma_window: 30
+  bear_regime_exposure: 0.35
+  breadth_regime_filter: true
+  breadth_ma_window: 24
+  min_breadth_for_long: 0.28
+  signal_ema_span: 3
+  position_stop_loss: 0.08
+  max_drawdown_halt: 0.20
+  min_rebalance_delta: 0.04
+
+backtest:
+  initial_cash: 10000000
+  fee_rate: 0.0005
+  slippage_bps: 5.0
+  min_order_krw: 5000
+  execution_price: next_open
+  rebalance_every_n_bars: 3
+  eval_segment: test
+
+execution:
+  paper_state_path: artifacts/paper_portfolio.json
+  paper_initial_cash: 10000000
+  order_type: market
+  poll_interval_seconds: 60
+  use_microstructure_overlay: true
+  max_spread_bps: 45.0
+  micro_alpha_tilt: 0.15
+
+notify:
+  enabled: true
+  notify_on_trade: true
+  notify_on_risk: true
+  daily_report_utc_hour: 0
+
+daemon:
+  candle_close_grace_seconds: 8
+  run_rebalance_on_start: true
+  enable_micro_collector: true
+  micro_interval_seconds: 180
+  micro_top_n: 16
+  micro_retention_days: 14
+  auto_retrain_hours: 168.0
+  heartbeat_seconds: 15
+  with_dashboard: true
+  dashboard_host: 127.0.0.1
+  dashboard_port: 8000
+  status_path: artifacts/daemon_status.json

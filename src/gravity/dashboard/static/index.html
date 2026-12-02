@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gravity — Upbit Quant Analytics & Live Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #111827;
+      --panel-alt: #1a2336;
+      --border: #26324d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --indigo: #6366f1;
+      --amber: #f59e0b;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 28px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 22px;
+    }
+    .brand h1 { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { color: var(--indigo); }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .controls { display: flex; align-items: center; gap: 12px; }
+    select, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--panel-alt); border-color: var(--indigo); }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .pos { color: var(--emerald); }
+    .neg { color: var(--rose); }
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .chart-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 1100px) {
+      .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      font-size: 0.96rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chart-wrap { position: relative; height: 270px; width: 100%; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td {
+      padding: 9px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(38, 50, 77, 0.65);
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.76rem; text-transform: uppercase; }
+    .right { text-align: right; }
+    .pill-buy { color: var(--emerald); font-weight: 700; }
+    .pill-sell { color: var(--rose); font-weight: 700; }
+    .empty-msg { color: var(--muted); font-size: 0.9rem; padding: 24px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1><span>GRAVITY</span> Quant Research & Upbit Execution</h1>
+      <p>Microsoft Qlib-Benchmarked Cross-Sectional Alpha · Upbit 24/7 KRW Market</p>
+    </div>
+    <div class="controls">
+      <a href="/easy" style="text-decoration:none; background:rgba(99,102,241,0.18); color:#a5b4fc; border:1px solid #6366f1; padding:8px 14px; border-radius:8px; font-size:0.86rem; font-weight:600;">🌱 초보자용 쉬운 대시보드</a>
+      <span id="activeModeBadge" class="badge">READY</span>
+      <select id="runSelector" aria-label="Experiment Run"></select>
+      <button onclick="refreshAll()">새로고침</button>
+    </div>
+  </header>
+
+  <div class="card" style="margin-bottom: 18px; padding: 12px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; background: #131c2e;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span id="daemonBadge" class="badge">DAEMON CHECKING</span>
+      <span id="daemonBundle" style="font-size:0.84rem; color:#d1d5db;">모델 번들 확인 중...</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:20px; font-size:0.83rem; color:#9ca3af;">
+      <span>다음 정각 리밸런싱: <strong id="daemonNextReb" style="color:#f3f4f6;">-</strong></span>
+      <span>누적 L2 호가스냅샷: <strong id="daemonMicroRows" style="color:#06b6d4;">-</strong></span>
+      <span>사이클/오류: <strong id="daemonCycles" style="color:#10b981;">-</strong></span>
+    </div>
+  </div>
+
+  <section class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card"><div class="kpi-label">누적 수익률</div><div class="kpi-val" id="kpiReturn">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">연환산 수익률 (CAGR)</div><div class="kpi-val" id="kpiCagr">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">샤프 지수 (Sharpe)</div><div class="kpi-val" id="kpiSharpe">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">최대 낙폭 (MDD)</div><div class="kpi-val" id="kpiMdd">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">Rank IC (Mean)</div><div class="kpi-val" id="kpiRankIc">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">Rank ICIR</div><div class="kpi-val" id="kpiRankIcir">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">BTC 대비 알파</div><div class="kpi-val" id="kpiAlphaBtc">-</div></div>
+    <div class="kpi-card"><div class="kpi-label">모의/실전 평가자산</div><div class="kpi-val" id="kpiLiveEq">-</div></div>
+  </section>
+
+  <section class="chart-grid-2">
+    <div class="card">
+      <h2>백테스트 누적 자산 곡선 (Strategy vs KRW-BTC vs Universe EW)</h2>
+      <div class="chart-wrap"><canvas id="equityChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>낙폭 곡선 (Underwater Drawdown)</h2>
+      <div class="chart-wrap"><canvas id="ddChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="chart-grid-3">
+    <div class="card">
+      <h2>누적 Rank IC 추이 (Qlib Signal Analysis)</h2>
+      <div class="chart-wrap"><canvas id="icChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>5분위(Q1~Q5) 누적 수익률 스프레드</h2>
+      <div class="chart-wrap"><canvas id="quantileChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>상위 알파 팩터 중요도 (Gain Top 12)</h2>
+      <div class="chart-wrap"><canvas id="featChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="chart-grid-2">
+    <div class="card">
+      <h2>실시간 / 모의 포트폴리오 보유 현황 & 최신 알파 스코어</h2>
+      <div style="overflow-x:auto; max-height: 310px;">
+        <table>
+          <thead>
+            <tr>
+              <th>마켓</th>
+              <th class="right">보유수량</th>
+              <th class="right">평균단가 (KRW)</th>
+              <th class="right">평가금액 (KRW)</th>
+              <th class="right">알파 스코어</th>
+            </tr>
+          </thead>
+          <tbody id="portfolioBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>최근 체결 주문 내역 (Backtest / Paper)</h2>
+      <div style="overflow-x:auto; max-height: 310px;">
+        <table>
+          <thead>
+            <tr>
+              <th>시각</th>
+              <th>구분</th>
+              <th>마켓</th>
+              <th class="right">체결가 (KRW)</th>
+              <th class="right">주문금액 (KRW)</th>
+            </tr>
+          </thead>
+          <tbody id="tradesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom: 18px;">
+    <h2>실시간 업비트 호가창(L2) 불균형 & 체결강도 스냅샷 (Microstructure Monitor)</h2>
+    <div style="overflow-x:auto; max-height: 260px;">
+      <table>
+        <thead>
+          <tr>
+            <th>마켓</th>
+            <th class="right">중간호가 (KRW)</th>
+            <th class="right">스프레드 (bps)</th>
+            <th class="right">5호가 잔량불균형</th>
+            <th class="right">업비트 체결강도</th>
+            <th class="right">공격매수 비중</th>
+            <th class="right">고래 체결불균형</th>
+            <th class="right">미시구조 스코어</th>
+          </tr>
+        </thead>
+        <tbody id="microBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    const charts = {};
+    const fmtPct = (v) => (v === undefined || v === null) ? "-" : `${(v * 100 >= 0 ? "+" : "")}${(v * 100).toFixed(2)}%`;
+    const fmtKrw = (v) => (v === undefined || v === null) ? "-" : `${Math.round(v).toLocaleString("ko-KR")}원`;
+
+    function setKpi(id, text, valNum) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "kpi-val " + (valNum > 0 ? "pos" : (valNum < 0 ? "neg" : ""));
+    }
+
+    function renderChart(id, cfg) {
+      if (typeof Chart === "undefined") return;
+      if (charts[id]) charts[id].destroy();
+      const ctx = document.getElementById(id).getContext("2d");
+      charts[id] = new Chart(ctx, cfg);
+    }
+
+    async function loadRuns() {
+      const res = await fetch("/api/runs");
+      const data = await res.json();
+      const sel = document.getElementById("runSelector");
+      sel.innerHTML = "";
+      if (!data.runs || data.runs.length === 0) {
+        const opt = document.createElement("option");
+        opt.textContent = "실행된 실험 없음 (gravity run 먼저 실행)";
+        sel.appendChild(opt);
+        return null;
+      }
+      data.runs.forEach((r) => {
+        const opt = document.createElement("option");
+        opt.value = `${r.experiment}/${r.run_id}`;
+        const folds = r.metrics && r.metrics.n_walk_forward_folds > 1 ? ` [WFx${Math.round(r.metrics.n_walk_forward_folds)}]` : "";
+        const sh = r.metrics && r.metrics.sharpe_ratio !== undefined ? ` | Sharpe ${r.metrics.sharpe_ratio.toFixed(2)}` : "";
+        opt.textContent = `${r.experiment} / ${r.run_id}${folds}${sh}`;
+        sel.appendChild(opt);
+      });
+      sel.onchange = () => loadRunDetail(sel.value);
+      return sel.value;
+    }
+
+    async function loadRunDetail(runPath) {
+      if (!runPath || !runPath.includes("/")) return;
+      const res = await fetch(`/api/runs/${runPath}`);
+      const d = await res.json();
+      const m = d.metrics || {};
+
+      setKpi("kpiReturn", fmtPct(m.total_return), m.total_return);
+      setKpi("kpiCagr", fmtPct(m.cagr), m.cagr);
+      setKpi("kpiSharpe", m.sharpe_ratio !== undefined ? m.sharpe_ratio.toFixed(2) : "-", m.sharpe_ratio);
+      setKpi("kpiMdd", fmtPct(m.max_drawdown), m.max_drawdown);
+      setKpi("kpiRankIc", m.rank_ic_mean !== undefined ? m.rank_ic_mean.toFixed(4) : "-", m.rank_ic_mean);
+      setKpi("kpiRankIcir", m.rank_icir !== undefined ? m.rank_icir.toFixed(3) : "-", m.rank_icir);
+      setKpi("kpiAlphaBtc", fmtPct(m.alpha_vs_btc), m.alpha_vs_btc);
+
+      const eq = d.equity_curve || [];
+      const labels = eq.map(r => r.datetime);
+      renderChart("equityChart", {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "Gravity TopK Strategy", data: eq.map(r => r.equity), borderColor: "#10b981", borderWidth: 2, pointRadius: 0 },
+            { label: "KRW-BTC Buy & Hold", data: eq.map(r => r.btc_equity), borderColor: "#f59e0b", borderWidth: 1.5, pointRadius: 0 },
+            { label: "Universe Equal-Weight", data: eq.map(r => r.universe_equity), borderColor: "#6366f1", borderWidth: 1.5, pointRadius: 0 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#d1d5db" } } }, scales: { x: { ticks: { color: "#9ca3af", maxTicksLimit: 7 } }, y: { ticks: { color: "#9ca3af" } } } }
+      });
+
+      renderChart("ddChart", {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Drawdown (%)",
+            data: eq.map(r => (r.drawdown || 0) * 100),
+            borderColor: "#f43f5e",
+            backgroundColor: "rgba(244,63,94,0.18)",
+            fill: true,
+            borderWidth: 1.6,
+            pointRadius: 0
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#d1d5db" } } }, scales: { x: { ticks: { color: "#9ca3af", maxTicksLimit: 5 } }, y: { ticks: { color: "#9ca3af" } } } }
+      });
+
+      const ic = d.ic_series || [];
+      renderChart("icChart", {
+        type: "line",
+        data: {
+          labels: ic.map(r => r.datetime),
+          datasets: [{ label: "Cumulative Rank IC", data: ic.map(r => r.cum_rank_ic), borderColor: "#06b6d4", borderWidth: 2, pointRadius: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#d1d5db" } } }, scales: { x: { ticks: { color: "#9ca3af", maxTicksLimit: 5 } }, y: { ticks: { color: "#9ca3af" } } } }
+      });
+
+      const q = d.quantiles || [];
+      renderChart("quantileChart", {
+        type: "line",
+        data: {
+          labels: q.map(r => r.datetime),
+          datasets: [
+            { label: "Q5 (Top Alpha)", data: q.map(r => (r.cum_Q5 || 0) * 100), borderColor: "#10b981", borderWidth: 2, pointRadius: 0 },
+            { label: "Q3 (Mid)", data: q.map(r => (r.cum_Q3 || 0) * 100), borderColor: "#9ca3af", borderWidth: 1.2, pointRadius: 0 },
+            { label: "Q1 (Bottom Alpha)", data: q.map(r => (r.cum_Q1 || 0) * 100), borderColor: "#f43f5e", borderWidth: 1.8, pointRadius: 0 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#d1d5db" } } }, scales: { x: { ticks: { color: "#9ca3af", maxTicksLimit: 5 } }, y: { ticks: { color: "#9ca3af" } } } }
+      });
+
+      const fiEntries = Object.entries(d.feature_importance || {}).slice(0, 12);
+      renderChart("featChart", {
+        type: "bar",
+        data: {
+          labels: fiEntries.map(e => e[0]),
+          datasets: [{ label: "Gain Share (%)", data: fiEntries.map(e => e[1] * 100), backgroundColor: "#6366f1" }]
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#9ca3af" } }, y: { ticks: { color: "#e5e7eb" } } } }
+      });
+
+      await loadActivePortfolio(d.latest_positions || [], d.trades || []);
+    }
+
+    async function loadActivePortfolio(fallbackPositions, fallbackTrades) {
+      const res = await fetch("/api/portfolio");
+      const pData = await res.json();
+      const active = pData.live || pData.paper;
+      const badge = document.getElementById("activeModeBadge");
+      const pBody = document.getElementById("portfolioBody");
+      const tBody = document.getElementById("tradesBody");
+      pBody.innerHTML = "";
+      tBody.innerHTML = "";
+
+      if (active) {
+        badge.textContent = active.mode === "live" ? "LIVE ACTIVE" : "PAPER ACTIVE";
+        const eq = active.equity_krw || (active.equity_history && active.equity_history.length ? active.equity_history[active.equity_history.length - 1].equity_krw : active.cash_krw);
+        setKpi("kpiLiveEq", fmtKrw(eq), 1);
+
+        const holdings = active.holdings || {};
+        const entryPx = active.entry_prices || {};
+        const curPx = active.current_prices || {};
+        const scores = active.latest_scores || {};
+        const keys = Array.from(new Set([...Object.keys(holdings), ...Object.keys(scores).slice(0, 8)]));
+
+        keys.forEach((mkt) => {
+          const qty = holdings[mkt] || 0;
+          const ePx = entryPx[mkt] || 0;
+          const val = qty * (curPx[mkt] || ePx);
+          const sc = scores[mkt];
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${mkt}</strong></td>
+            <td class="right">${qty > 0 ? qty.toFixed(6) : "-"}</td>
+            <td class="right">${ePx > 0 ? Math.round(ePx).toLocaleString("ko-KR") : "-"}</td>
+            <td class="right">${val > 0 ? Math.round(val).toLocaleString("ko-KR") : "-"}</td>
+            <td class="right ${sc > 0 ? "pos" : (sc < 0 ? "neg" : "")}">${sc !== undefined ? sc.toFixed(4) : "-"}</td>
+          `;
+          pBody.appendChild(tr);
+        });
+
+        const trades = (active.trades && active.trades.length) ? [...active.trades].reverse() : fallbackTrades;
+        trades.slice(0, 30).forEach((t) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${(t.timestamp || t.datetime || "").slice(0, 16).replace("T", " ")}</td>
+            <td class="${t.side === "BUY" ? "pill-buy" : "pill-sell"}">${t.side}</td>
+            <td>${t.market}</td>
+            <td class="right">${Number(t.price).toLocaleString("ko-KR")}</td>
+            <td class="right">${Math.round(t.notional_krw).toLocaleString("ko-KR")}</td>
+          `;
+          tBody.appendChild(tr);
+        });
+      } else {
+        badge.textContent = "BACKTEST VIEW";
+        setKpi("kpiLiveEq", "미실행 (Paper 대기)", 0);
+        fallbackPositions.forEach((p) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${p.market}</strong></td>
+            <td class="right">${Number(p.quantity).toFixed(6)}</td>
+            <td class="right">${Math.round(p.price).toLocaleString("ko-KR")}</td>
+            <td class="right">${Math.round(p.value_krw).toLocaleString("ko-KR")}</td>
+            <td class="right">${(p.weight * 100).toFixed(1)}% 비중</td>
+          `;
+          pBody.appendChild(tr);
+        });
+        fallbackTrades.slice(0, 30).forEach((t) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${t.datetime || ""}</td>
+            <td class="${t.side === "BUY" ? "pill-buy" : "pill-sell"}">${t.side}</td>
+            <td>${t.market}</td>
+            <td class="right">${Number(t.price).toLocaleString("ko-KR")}</td>
+            <td class="right">${Math.round(t.notional_krw).toLocaleString("ko-KR")}</td>
+          `;
+          tBody.appendChild(tr);
+        });
+      }
+    }
+
+    async function loadMicrostructure() {
+      const mBody = document.getElementById("microBody");
+      if (!mBody) return;
+      mBody.innerHTML = "";
+      try {
+        const res = await fetch("/api/microstructure");
+        const data = await res.json();
+        const mkts = Object.entries(data.markets || {}).sort((a, b) => (b[1].micro_score || 0) - (a[1].micro_score || 0));
+        if (!mkts.length) {
+          mBody.innerHTML = `<tr><td colspan="8" class="empty-msg">수집된 호가·체결 스냅샷 없음 (gravity collect-micro --once 실행 시 표시)</td></tr>`;
+          return;
+        }
+        mkts.forEach(([mkt, f]) => {
+          const sc = f.micro_score || 0;
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${mkt}</strong></td>
+            <td class="right">${Number(f.mid_price || 0).toLocaleString("ko-KR")}</td>
+            <td class="right">${Number(f.spread_bps || 0).toFixed(1)}</td>
+            <td class="right ${f.ob_imb_l5 >= 0 ? "pos" : "neg"}">${(f.ob_imb_l5 >= 0 ? "+" : "")}${Number(f.ob_imb_l5 || 0).toFixed(3)}</td>
+            <td class="right">${Number(f.volume_power || 100).toFixed(1)}%</td>
+            <td class="right">${(Number(f.taker_buy_ratio || 0.5) * 100).toFixed(1)}%</td>
+            <td class="right ${f.whale_imb >= 0 ? "pos" : "neg"}">${(f.whale_imb >= 0 ? "+" : "")}${Number(f.whale_imb || 0).toFixed(3)}</td>
+            <td class="right ${sc >= 0 ? "pos" : "neg"}"><strong>${(sc >= 0 ? "+" : "")}${sc.toFixed(3)}</strong></td>
+          `;
+          mBody.appendChild(tr);
+        });
+      } catch (e) {}
+    }
+
+    async function loadDaemonStatus() {
+      try {
+        const res = await fetch("/api/daemon");
+        const st = await res.json();
+        const b = document.getElementById("daemonBadge");
+        if (st.state === "RUNNING") {
+          b.textContent = `24/7 ${String(st.mode || "PAPER").toUpperCase()} ONLINE (PID ${st.pid})`;
+          b.style.color = "#10b981";
+          document.getElementById("daemonBundle").textContent = `활성 번들: ${st.experiment} / ${st.active_run_id}`;
+          const mins = Math.floor((st.seconds_to_next_rebalance || 0) / 60);
+          const secs = (st.seconds_to_next_rebalance || 0) % 60;
+          document.getElementById("daemonNextReb").textContent = `${mins}분 ${secs}초 후 (${(st.next_rebalance_at || "").slice(11, 16)} UTC)`;
+          document.getElementById("daemonMicroRows").textContent = `${Number(st.micro_rows || 0).toLocaleString("ko-KR")} rows`;
+          document.getElementById("daemonCycles").textContent = `${st.rebalance_cycles || 0}회 / 오류 ${st.error_count || 0}건`;
+        } else {
+          b.textContent = `DAEMON ${st.state || "OFFLINE"}`;
+          b.style.color = "#9ca3af";
+          document.getElementById("daemonBundle").textContent = "무인 데몬 대기 중 (`gravity up`으로 실행)";
+        }
+      } catch (e) {}
+    }
+
+    async function refreshAll() {
+      await loadDaemonStatus();
+      const selected = await loadRuns();
+      if (selected) await loadRunDetail(selected);
+      else await loadActivePortfolio([], []);
+      await loadMicrostructure();
+    }
+
+    refreshAll();
+    setInterval(loadDaemonStatus, 15000);
+  </script>
+</body>
+</html>

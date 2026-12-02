@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gravity-quant"
+version = "0.1.0"
+description = "Qlib-benchmarked quantitative research and automated trading framework for Upbit 24/7 KRW markets"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26.0",
+    "pandas>=2.1.0",
+    "pyarrow>=14.0.0",
+    "scipy>=1.11.0",
+    "scikit-learn>=1.3.0",
+    "lightgbm>=4.1.0",
+    "httpx>=0.26.0",
+    "PyJWT>=2.8.0",
+    "PyYAML>=6.0.1",
+    "pydantic>=2.5.0",
+    "python-dotenv>=1.0.0",
+    "typer>=0.9.0",
+    "rich>=13.7.0",
+    "fastapi>=0.109.0",
+    "uvicorn>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pyinstaller>=6.0.0",
+]
+
+[project.scripts]
+gravity = "gravity.cli:main"
+grun = "gravity.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gravity = ["dashboard/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_default_fixture_loop_scope = "function"
